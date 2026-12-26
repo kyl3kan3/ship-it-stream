@@ -60,7 +60,9 @@ test("parser, permissions, commands, cooldown", async (t) => {
   assert.match(await c.handle(msg("!vote 1")), /One vote/);
   assert.match(await c.handle(msg("!approve")), /Moderator/);
   assert.match(await c.handle(msg("!approve", ["moderator"])), /No build/);
-  assert.match(await c.handle(msg("!help")), /!ship/);
+  const help = await c.handle(msg("!help"));
+  assert.match(help, /!ship/);
+  assert.equal(parse(help), undefined);
   assert.match(await c.handle(msg("!status")), /open/);
   const limited = new Commands(store, votes, runner);
   await limited.handle(msg("!help"));
