@@ -57,9 +57,17 @@ export class Votes {
     const r = this.store.data.round;
     if (!r) throw new Error("No active vote");
     if (this.timer) clearTimeout(this.timer);
-    const counts = r.candidates.map(
-      (_, i) => Object.values(r.ballots).filter((n) => n === i + 1).length,
-    );
+    const counts = Array<number>(r.candidates.length).fill(0);
+    if (counts.length > 0) {
+      for (const candidate of Object.values(r.ballots)) {
+        if (
+          Number.isInteger(candidate) &&
+          candidate >= 1 &&
+          candidate <= counts.length
+        )
+          counts[candidate - 1]++;
+      }
+    }
     const best = Math.max(...counts);
     const winner = r.candidates
       .filter((_, i) => counts[i] === best)
