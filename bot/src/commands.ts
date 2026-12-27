@@ -90,7 +90,7 @@ export class Commands {
         case "status":
           return `Build: ${this.store.data.job?.phase ?? "idle"} | Queue: ${this.store.data.queue.length} | Vote: ${this.store.data.round ? "open" : "closed"}`;
         default:
-          return "!ship <idea> | !queue | !vote N | !status | !help | Mods: !startvote !endvote !approve !reject";
+          return "Commands available — !ship <idea> | !queue | !vote N | !status | !help | Mods: !startvote !endvote !approve !reject";
       }
     } catch (e) {
       return e instanceof Error ? e.message : "Command failed";

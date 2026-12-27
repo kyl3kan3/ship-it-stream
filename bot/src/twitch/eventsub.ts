@@ -100,11 +100,11 @@ export class EventSub implements ChatSource {
       if (this.seen.size > 2000)
         this.seen.delete(this.seen.values().next().value!);
       const e = data.payload.event;
-      if (
-        e.broadcaster_user_id !== this.broadcaster ||
-        (e.chatter_user_id === this.bot && !String(e.message?.text ?? "").startsWith("!"))
-      )
-        return;
+      if (e.broadcaster_user_id !== this.broadcaster) return;
+      if (e.chatter_user_id === this.bot) {
+        if (this.bot !== this.broadcaster || !String(e.message?.text ?? "").startsWith("!"))
+          return;
+      }
       this.callback?.({
         userId: e.chatter_user_id,
         name: e.chatter_user_name,

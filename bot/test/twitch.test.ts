@@ -62,6 +62,20 @@ test("EventSub fixtures: welcome subscribe, notification, dedup, keepalive, reco
   await source.handle(fixtures[4]);
   assert.equal(source.stopped, true);
 });
+test("a shared broadcaster and bot account can give commands without echoing replies", async (t) => {
+  const [, chat] = JSON.parse(readFileSync("bot/test/fixtures/eventsub.json", "utf8"));
+  const source = new EventSub({} as Auth, "broadcaster", "broadcaster");
+  t.after(() => source.stop());
+  const messages: string[] = [];
+  source.callback = (message) => messages.push(message.text);
+  chat.payload.event.chatter_user_id = "broadcaster";
+  await source.handle(chat);
+  chat.metadata.message_id = "plain-reply";
+  chat.payload.event.message.text = "Idea queued";
+  await source.handle(chat);
+  assert.deepEqual(messages, ["!ship Add a card"]);
+});
+
 test("OAuth exchange, private persistence, expiry refresh, validation and Helix retry", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "ship-auth-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
