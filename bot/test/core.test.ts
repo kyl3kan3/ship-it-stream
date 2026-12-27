@@ -16,6 +16,16 @@ import { Commands, parse } from "../src/commands.js";
 import { Runner, run } from "../src/runner.js";
 import { Sim } from "../src/sim.js";
 import { server } from "../src/server.js";
+
+// The seed repo's local identity does not follow a clone. Scope a synthetic
+// author to this test process and its child Git commands, including the runner.
+Object.assign(process.env, {
+  GIT_AUTHOR_NAME: "Test",
+  GIT_AUTHOR_EMAIL: "test@example.invalid",
+  GIT_COMMITTER_NAME: "Test",
+  GIT_COMMITTER_EMAIL: "test@example.invalid",
+});
+
 function temp(t: any) {
   const dir = mkdtempSync(join(tmpdir(), "ship-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -60,7 +70,9 @@ test("parser, permissions, commands, cooldown", async (t) => {
   assert.match(await c.handle(msg("!vote 1")), /One vote/);
   assert.match(await c.handle(msg("!approve")), /Moderator/);
   assert.match(await c.handle(msg("!approve", ["moderator"])), /No build/);
-  assert.match(await c.handle(msg("!help")), /!ship/);
+  const help = await c.handle(msg("!help"));
+  assert.match(help, /!ship/);
+  assert.equal(parse(help), undefined);
   assert.match(await c.handle(msg("!status")), /open/);
   const limited = new Commands(store, votes, runner);
   await limited.handle(msg("!help"));
