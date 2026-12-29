@@ -1,8 +1,4 @@
 import { Store, type Idea } from "./state.js";
-export interface PointsHook {
-  enabled: boolean;
-  onVote?(user: string, candidate: number): void;
-}
 export class Votes {
   timer?: NodeJS.Timeout;
   constructor(
@@ -10,7 +6,6 @@ export class Votes {
     readonly duration = 180000,
     readonly topN = 5,
     readonly onEnd: (winner: Idea | undefined) => void = () => {},
-    readonly points: PointsHook = { enabled: false },
   ) {}
   start() {
     if (this.store.data.round) throw new Error("Voting already open");
@@ -20,7 +15,7 @@ export class Votes {
     if (!candidates.length) throw new Error("Queue is empty");
     this.store.data.round = {
       candidates,
-      ballots: {},
+      ballots: Object.create(null) as Record<string, number>,
       endsAt: Date.now() + this.duration,
     };
     this.store.event("Voting is open");
@@ -44,14 +39,8 @@ export class Votes {
       throw new Error("Invalid candidate");
     if (Object.hasOwn(r.ballots, user))
       throw new Error("One vote per user per round");
-    Object.defineProperty(r.ballots, user, {
-      value: n,
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
+    r.ballots[user] = n;
     this.store.save();
-    if (this.points.enabled) this.points.onVote?.(user, n);
   }
   end() {
     const r = this.store.data.round;

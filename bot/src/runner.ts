@@ -88,9 +88,7 @@ export class Runner {
         try {
           await this.git("show-ref", "--verify", `refs/heads/${local}`);
           baseRef = local;
-        } catch {
-          /* first checkout */
-        }
+        } catch {}
         if (baseRef !== remoteHead)
           await this.git("merge-base", "--is-ancestor", remoteHead, baseRef);
       }
@@ -161,9 +159,7 @@ export class Runner {
         try {
           const s = await lstat(resolve(this.config.dir, path));
           unsafe = s.isSymbolicLink() || !s.isFile();
-        } catch {
-          /* deleted file */
-        }
+        } catch {}
         const mode = await this.git("ls-files", "--stage", "--", path);
         unsafe ||= /^(120000|160000) /.test(mode);
         return {
@@ -340,9 +336,7 @@ export class Runner {
             return;
           }
         }
-      } catch {
-        /* optional */
-      }
+      } catch {}
       await new Promise<void>((r) => {
         const t = setTimeout(r, 10000);
         t.unref();
