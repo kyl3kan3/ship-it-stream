@@ -5,6 +5,7 @@ import { Sim } from "./sim.js";
 export function server(store: Store, sim?: Sim) {
   const clients = new Set<import("node:http").ServerResponse>();
   const broadcast = () => {
+    if (clients.size === 0) return;
     const frame = `data: ${JSON.stringify(store.data)}\n\n`;
     for (const res of clients) {
       if (res.writableLength > 256000) {
