@@ -308,6 +308,50 @@ test("repeated dry-run rounds retain approved local changes", async (t) => {
   );
   assert.equal((await runner.git("log", "--oneline")).split("\n").length, 3);
 });
+test("preview stops before querying deployments for a replacement job", async (t) => {
+  const dir = temp(t);
+  const store = new Store(join(dir, "state.json"));
+  const runner = new Runner(store, {
+    repo: "fixture/sandbox",
+    dir,
+    codex: "unused",
+    dryRun: false,
+  });
+  writeFileSync(
+    join(dir, "gh"),
+    `#!/usr/bin/env node
+const args = process.argv.slice(2);
+require("node:fs").appendFileSync("calls", args.join(" ") + "\\n");
+if (args[0] === "pr") console.log("{}");
+else if (args[1].endsWith("/statuses"))
+  console.log('[{"state":"success","environment_url":"https://fixture.vercel.app"}]');
+else console.log('[{"id":1}]');
+`,
+    { mode: 0o755 },
+  );
+  const oldPath = process.env.PATH;
+  process.env.PATH = dir + ":" + oldPath;
+  t.after(() => {
+    process.env.PATH = oldPath;
+  });
+  store.data.job = {
+    id: "1",
+    idea: idea(1),
+    phase: "review",
+    branch: "ship/1",
+    head: "old",
+    pr: "1",
+  };
+  const pending = runner.preview("1", "1");
+  // Reuse the idea ID to ensure an old poll cannot attach to a new build.
+  store.data.job = { ...store.data.job, head: "new", pr: "2" };
+  await pending;
+  assert.equal(
+    readFileSync(join(dir, "calls"), "utf8"),
+    "pr view 1 --json statusCheckRollup\n",
+  );
+  assert.equal(store.data.job.preview, undefined);
+});
 test("live runner pushes a branch, opens PR, discovers preview and pins moderator merge to reviewed SHA", async (t) => {
   const { runner, store, dir, remote } = await setup(t);
   const bin = join(dir, "bin");

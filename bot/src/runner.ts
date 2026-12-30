@@ -277,7 +277,11 @@ export class Runner {
     }
   }
   async preview(id: string, pr: string) {
+    const job = this.store.data.job;
+    if (!job || job.id !== id) return;
+    const head = job.head;
     for (let i = 0; i < 12; i++) {
+      if (this.store.data.job !== job) return;
       try {
         const result = JSON.parse(
           await run(
@@ -286,6 +290,7 @@ export class Runner {
             this.config.dir,
           ),
         );
+        if (this.store.data.job !== job) return;
         const check = result.statusCheckRollup?.find(
           (s: any) =>
             /vercel/i.test(s.name ?? s.context ?? "") &&
@@ -293,11 +298,11 @@ export class Runner {
               s.environmentUrl ?? s.targetUrl ?? s.detailsUrl ?? "",
             ),
         );
-        if (check && this.store.data.job?.id === id) {
+        if (check) {
           const url =
             check.environmentUrl ?? check.targetUrl ?? check.detailsUrl;
           if (new URL(url).hostname.endsWith(".vercel.app")) {
-            this.store.data.job.preview = url;
+            job.preview = url;
             this.store.save();
             return;
           }
@@ -307,11 +312,12 @@ export class Runner {
             "gh",
             [
               "api",
-              `repos/${this.config.repo}/deployments?sha=${this.store.data.job?.head}`,
+              `repos/${this.config.repo}/deployments?sha=${head}`,
             ],
             this.config.dir,
           ),
         );
+        if (this.store.data.job !== job) return;
         for (const deployment of deployments.slice(0, 3)) {
           const statuses = JSON.parse(
             await run(
@@ -323,20 +329,18 @@ export class Runner {
               this.config.dir,
             ),
           );
+          if (this.store.data.job !== job) return;
           const url = statuses.find(
             (s: any) => s.state === "success" && s.environment_url,
           )?.environment_url;
-          if (
-            url &&
-            new URL(url).hostname.endsWith(".vercel.app") &&
-            this.store.data.job?.id === id
-          ) {
-            this.store.data.job.preview = url;
+          if (url && new URL(url).hostname.endsWith(".vercel.app")) {
+            job.preview = url;
             this.store.save();
             return;
           }
         }
       } catch {}
+      if (this.store.data.job !== job) return;
       await new Promise<void>((r) => {
         const t = setTimeout(r, 10000);
         t.unref();
