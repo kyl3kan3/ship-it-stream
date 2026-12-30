@@ -29,6 +29,8 @@ Object.assign(process.env, {
 function temp(t: any) {
   const dir = mkdtempSync(join(tmpdir(), "ship-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // The extensionless mock CLIs use require, even when TMPDIR is inside an ESM package.
+  writeFileSync(join(dir, "package.json"), '{"type":"commonjs"}\n');
   return dir;
 }
 const idea = (n: number): Idea => ({
